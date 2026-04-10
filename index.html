@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>예술과 과학 그리고 Neon Genesis — Research Proposal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050505;
+      --accent: #c8c8c8;
+      --accent-dim: #787878;
+      --text-primary: #e8e8e8;
+      --text-muted: #5a5a5a;
+      --border: rgba(255,255,255,0.07);
+      --glass: rgba(255,255,255,0.02);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      overflow: hidden;
+    }
+
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #slides-container {
+      position: relative;
+      z-index: 1;
+      width: 100%; height: 100%;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 80px;
+      opacity: 0;
+      transform: translateY(30px);
+      pointer-events: none;
+      transition: opacity 0.7s cubic-bezier(.4,0,.2,1), transform 0.7s cubic-bezier(.4,0,.2,1);
+    }
+    .slide.active { opacity: 1; transform: translateY(0); pointer-events: all; }
+    .slide.exit   { opacity: 0; transform: translateY(-30px); }
+
+    /* ── Navigation ── */
+    #nav {
+      position: fixed;
+      bottom: 36px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 99;
+      display: flex; align-items: center; gap: 18px;
+      background: rgba(10,10,10,0.85);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 10px 24px;
+      backdrop-filter: blur(16px);
+    }
+    #nav button {
+      background: none; border: none;
+      color: var(--text-muted); font-size: 18px;
+      cursor: pointer; padding: 4px 10px; border-radius: 8px;
+      transition: color 0.2s, background 0.2s;
+    }
+    #nav button:hover { color: var(--accent); background: rgba(255,255,255,0.04); }
+    #slide-counter {
+      font-size: 12px; letter-spacing: 3px;
+      color: var(--text-muted); font-weight: 300;
+      min-width: 50px; text-align: center;
+    }
+
+    #progress-bar {
+      position: fixed; top: 0; left: 0;
+      height: 1px; background: rgba(200,200,200,0.4);
+      z-index: 100; transition: width 0.5s ease;
+    }
+
+    .slide-num-tag {
+      position: fixed; top: 28px; right: 40px;
+      font-size: 11px; letter-spacing: 4px;
+      color: var(--text-muted); font-weight: 300; z-index: 99;
+    }
+
+    .key-hint {
+      position: fixed; top: 28px; left: 40px;
+      font-size: 10px; letter-spacing: 2px;
+      color: rgba(90,90,90,0.5); z-index: 99;
+    }
+
+    /* ── Shared ── */
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      font-weight: 500; color: var(--accent-dim);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 5px 14px; border-radius: 30px; margin-bottom: 28px;
+    }
+    .chip.dot::before {
+      content: ''; width: 5px; height: 5px;
+      border-radius: 50%; background: currentColor; display: inline-block;
+    }
+
+    h1.main-title {
+      font-size: clamp(56px, 7vw, 100px);
+      font-weight: 700; line-height: 1;
+      letter-spacing: -2px; color: var(--text-primary);
+    }
+    h1.main-title .subtitle {
+      display: block; font-size: clamp(14px, 2vw, 22px);
+      font-weight: 300; letter-spacing: 2px;
+      color: var(--text-muted); margin-top: 16px;
+    }
+
+    h2.section-title {
+      font-size: clamp(26px, 3.5vw, 46px);
+      font-weight: 700; line-height: 1.15; margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+    h2.section-title .en {
+      font-size: 0.42em; font-weight: 300; display: block;
+      color: var(--text-muted); letter-spacing: 3px;
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+
+    .body-text {
+      font-size: clamp(12px, 1.2vw, 15px);
+      line-height: 1.9; color: rgba(232,232,232,0.6); font-weight: 300;
+    }
+
+    .glow-line {
+      width: 50px; height: 1px;
+      background: rgba(255,255,255,0.12); margin: 20px 0;
+    }
+
+    .glass-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px 32px;
+      backdrop-filter: blur(12px);
+    }
+
+    /* ══════════════════════════
+       SLIDE 1 COVER
+    ══════════════════════════ */
+    #slide-1 { text-align: center; }
+    #slide-1 .meta-row {
+      display: flex; gap: 12px;
+      justify-content: center; margin-top: 40px; flex-wrap: wrap;
+    }
+    #slide-1 .meta-pill {
+      font-size: 11px; letter-spacing: 2px;
+      color: var(--text-muted); border: 1px solid var(--border);
+      padding: 6px 16px; border-radius: 20px;
+    }
+    .orbit-ring {
+      position: absolute; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.04);
+      animation: orbit-spin 30s linear infinite;
+    }
+    @keyframes orbit-spin {
+      from { transform: translate(-50%,-50%) rotate(0deg); }
+      to   { transform: translate(-50%,-50%) rotate(360deg); }
+    }
+
+    /* ══════════════════════════
+       SLIDE 2 PREVIOUS WORK STYLE
+    ══════════════════════════ */
+    #slide-2 { padding: 40px 80px; justify-content: flex-start; }
+    #slide-2 .s2-inner {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 1300px;
+      height: 100%;
+      justify-content: center;
+      gap: 28px;
+    }
+    #slide-2 .s2-text {
+      display: flex;
+      flex-direction: column;
+    }
+    #slide-2 .keyword-cloud {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+    }
+    #slide-2 .kw {
+      font-size: 10px; letter-spacing: 1px;
+      padding: 5px 12px; border-radius: 6px;
+      border: 1px solid var(--border); color: var(--text-muted);
+      transition: all 0.3s;
+    }
+    #slide-2 .kw:hover {
+      color: var(--accent); border-color: rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.03);
+    }
+
+    /* Image strip */
+    #slide-2 .s2-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+    #slide-2 .s2-strip::-webkit-scrollbar { display: none; }
+    #slide-2 .s2-strip img {
+      height: 160px;
+      width: auto;
+      flex-shrink: 0;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+      display: block;
+    }
+    #slide-2 .s2-strip img:hover {
+      transform: scale(1.04) translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      position: relative; z-index: 2;
+    }
+
+    /* ══════════════════════════
+       WORK IMAGE SLIDES
+    ══════════════════════════ */
+    .work-img-slide {
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .work-img-slide img {
+      display: block;
+      max-width: 70%;
+      max-height: 70%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      object-position: center;
+    }
+    .work-img-slide .img-nav {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: rgba(255,255,255,0.2);
+      text-transform: uppercase;
+      z-index: 10;
+    }
+
+    /* ══════════════════════════
+       SLIDE 3 SCIENCE & ART
+    ══════════════════════════ */
+    #slide-3 .s3-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      max-width: 1100px;
+      width: 100%;
+      align-items: center;
+    }
+    #slide-3 .s3-left { display: flex; flex-direction: column; }
+    #slide-3 .s3-quote {
+      border-left: 1px solid rgba(255,255,255,0.15);
+      padding: 16px 24px;
+      margin: 20px 0;
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 10px 10px 0;
+    }
+    #slide-3 .s3-quote p {
+      font-size: clamp(12px, 1.2vw, 14px);
+      line-height: 1.8; color: rgba(232,232,232,0.6); font-weight: 300;
+    }
+    #slide-3 .s3-quote .src {
+      font-size: 10px; letter-spacing: 2px;
+      color: var(--text-muted); margin-top: 10px; text-transform: uppercase;
+    }
+    #slide-3 .s3-right {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #slide-3 .s3-img-wrap {
+      width: 100%; max-width: 420px;
+      position: relative;
+    }
+    #slide-3 .s3-img-wrap img {
+      width: 100%;
+      border-radius: 10px;
+      filter: grayscale(100%) brightness(0.85) contrast(1.1);
+      border: 1px solid var(--border);
+      display: block;
+    }
+    #slide-3 .s3-img-label {
+      position: absolute;
+      bottom: -10px; left: 10px;
+      font-size: 9px; letter-spacing: 2px;
+      color: var(--text-muted); text-transform: uppercase;
+      background: var(--bg);
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+    }
+    #slide-3 .context-note {
+      margin-top: 28px;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.02);
+    }
+    #slide-3 .context-note p {
+      font-size: clamp(12px, 1.1vw, 14px);
+      line-height: 1.8; color: rgba(232,232,232,0.55);
+    }
+
+    /* ══════════════════════════
+       SLIDE 4 PROBLEM STATEMENT
+    ══════════════════════════ */
+    #slide-4 .problem-center { max-width: 780px; text-align: center; }
+    #slide-4 .big-num {
+      font-size: 110px; font-weight: 700; line-height: 1;
+      color: rgba(232,232,232,0.08);
+      margin-bottom: 24px; letter-spacing: -6px;
+    }
+    #slide-4 .problem-tags {
+      display: flex; gap: 10px;
+      justify-content: center; margin-top: 28px; flex-wrap: wrap;
+    }
+    #slide-4 .problem-tag {
+      font-size: 12px; letter-spacing: 1px;
+      padding: 7px 18px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.02);
+      color: rgba(232,232,232,0.55);
+    }
+
+    /* ══════════════════════════
+       SLIDE 5 CONVERGENCE
+    ══════════════════════════ */
+    #slide-5 .conv-layout {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 32px; align-items: center;
+      max-width: 1000px; width: 100%; margin-top: 32px;
+    }
+    .conv-box {
+      border-radius: 16px; border: 1px solid var(--border);
+      padding: 28px; background: var(--glass);
+    }
+    .conv-box h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
+    .conv-box p { font-size: 13px; line-height: 1.7; color: rgba(232,232,232,0.55); }
+    .conv-plus { font-size: 36px; font-weight: 200; color: rgba(255,255,255,0.2); text-align: center; }
+    #slide-5 .hail-ref {
+      margin-top: 28px; max-width: 700px;
+      border-left: 1px solid rgba(255,255,255,0.12);
+      padding: 14px 22px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 10px 10px 0;
+    }
+    #slide-5 .hail-ref .src {
+      font-size: 10px; letter-spacing: 2px; color: var(--text-muted);
+      text-transform: uppercase; margin-bottom: 6px;
+    }
+    #slide-5 .hail-ref p { font-size: 13px; line-height: 1.7; color: rgba(232,232,232,0.55); }
+
+    /* ══════════════════════════
+       SLIDE 6 RESEARCH QUESTIONS
+    ══════════════════════════ */
+    #slide-6 .rq-list {
+      display: flex; flex-direction: column; gap: 28px;
+      max-width: 820px; width: 100%; margin-top: 32px;
+    }
+    .rq-item { display: flex; gap: 24px; align-items: flex-start; }
+    .rq-num {
+      font-size: 44px; font-weight: 700; line-height: 1;
+      color: rgba(232,232,232,0.1); flex-shrink: 0; width: 60px;
+    }
+    .rq-text {
+      font-size: clamp(15px,1.6vw,19px);
+      line-height: 1.65; font-weight: 300;
+      padding-top: 8px; color: var(--text-primary);
+    }
+
+    /* ══════════════════════════
+       SLIDE 7 REFERENCES
+    ══════════════════════════ */
+    #slide-7 .ref-grid {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 20px; max-width: 1100px; width: 100%; margin-top: 32px;
+    }
+    .ref-card {
+      border-radius: 16px; border: 1px solid var(--border);
+      padding: 28px 22px; background: var(--glass);
+      display: flex; flex-direction: column; gap: 12px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .ref-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-4px); }
+    .ref-card .ref-label {
+      font-size: 10px; letter-spacing: 2px; color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .ref-card h3 { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--text-primary); }
+    .ref-card p { font-size: 12px; line-height: 1.7; color: rgba(232,232,232,0.5); }
+    .ref-card .ref-bg-num {
+      position: absolute; bottom: -10px; right: 14px;
+      font-size: 72px; font-weight: 700;
+      color: rgba(255,255,255,0.02); line-height: 1;
+    }
+
+    /* ══════════════════════════
+       SLIDE 8 BACKGROUND NARRATIVE
+    ══════════════════════════ */
+    #slide-8 .world-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 24px; max-width: 1000px; width: 100%; margin-top: 28px;
+    }
+    .world-block {
+      border-radius: 16px; border: 1px solid var(--border);
+      padding: 28px 26px; background: var(--glass); position: relative;
+    }
+    .world-block .tag {
+      position: absolute; top: -11px; left: 22px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-size: 10px; letter-spacing: 3px; color: var(--accent-dim);
+      padding: 3px 12px; border-radius: 20px;
+    }
+    .world-block h3 { font-size: 17px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+    .world-block p { font-size: 13px; line-height: 1.75; color: rgba(232,232,232,0.55); }
+
+    /* ══════════════════════════
+       SLIDE 9 EXHIBITION
+    ══════════════════════════ */
+    #slide-9 .parts-layout {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 22px; max-width: 1100px; width: 100%; margin-top: 32px;
+    }
+    .part-card {
+      border-radius: 20px; border: 1px solid var(--border);
+      padding: 34px 30px; background: var(--glass);
+      position: relative; overflow: hidden;
+    }
+    .part-card .part-label {
+      font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+      margin-bottom: 10px; color: var(--text-muted);
+    }
+    .part-card h3 { font-size: 21px; font-weight: 700; margin-bottom: 14px; color: var(--text-primary); }
+    .part-card .visual-tag {
+      display: inline-block; font-size: 10px; letter-spacing: 1px;
+      padding: 4px 11px; border-radius: 6px; margin-bottom: 12px; margin-right: 5px;
+      background: rgba(255,255,255,0.04); color: rgba(232,232,232,0.45);
+      border: 1px solid var(--border);
+    }
+    .part-card p { font-size: 13px; line-height: 1.75; color: rgba(232,232,232,0.55); }
+
+    /* ══════════════════════════
+       SLIDE 10 CORE MESSAGE
+    ══════════════════════════ */
+    #slide-10 { text-align: center; }
+    #slide-10 .final-quote { max-width: 700px; margin: 0 auto; }
+    #slide-10 .quote-mark {
+      font-size: 90px; line-height: 0.5; color: rgba(255,255,255,0.05);
+      font-family: Georgia, serif; display: block; margin-bottom: 20px;
+    }
+    #slide-10 .quote-text {
+      font-size: clamp(18px, 2.5vw, 30px); font-weight: 300;
+      line-height: 1.6; color: var(--text-primary); margin-bottom: 20px;
+    }
+    #slide-10 .quote-author {
+      font-size: 12px; letter-spacing: 3px;
+      color: var(--text-muted); text-transform: uppercase;
+    }
+    #slide-10 .final-tag {
+      margin-top: 50px; display: flex; gap: 30px;
+      justify-content: center; flex-wrap: wrap;
+    }
+    #slide-10 .f-tag { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #slide-10 .f-tag .dot {
+      width: 4px; height: 4px; border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+    }
+    #slide-10 .f-tag span { font-size: 11px; letter-spacing: 2px; color: var(--text-muted); }
+
+    /* ══════════════════════════
+       HAMBURGER NAVIGATOR
+    ══════════════════════════ */
+    #hamburger {
+      position: fixed;
+      top: 24px; right: 36px;
+      z-index: 200;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    #hamburger:hover { background: rgba(255,255,255,0.05); }
+    #hamburger span {
+      display: block;
+      width: 22px; height: 1.5px;
+      background: rgba(200,200,200,0.6);
+      border-radius: 2px;
+      transition: transform 0.35s cubic-bezier(.4,0,.2,1), opacity 0.25s, background 0.2s;
+      transform-origin: center;
+    }
+    #hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+    #hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    #hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+    #hamburger.open span { background: rgba(255,255,255,0.9); }
+
+    #nav-drawer {
+      position: fixed;
+      top: 0; right: 0;
+      width: 280px; height: 100%;
+      background: rgba(6,6,8,0.92);
+      backdrop-filter: blur(24px);
+      border-left: 1px solid rgba(255,255,255,0.06);
+      z-index: 190;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(.4,0,.2,1);
+      display: flex;
+      flex-direction: column;
+      padding: 80px 0 40px;
+      overflow-y: auto;
+    }
+    #nav-drawer.open { transform: translateX(0); }
+
+    #nav-drawer .drawer-label {
+      font-size: 9px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.2);
+      padding: 0 32px;
+      margin-bottom: 20px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 32px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: border-color 0.2s, background 0.2s;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); }
+    .nav-item.active {
+      border-left-color: rgba(200,200,200,0.5);
+      background: rgba(255,255,255,0.03);
+    }
+    .nav-item .ni-num {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.2);
+      font-weight: 300;
+      min-width: 28px;
+      flex-shrink: 0;
+    }
+    .nav-item .ni-title {
+      font-size: 12px;
+      color: rgba(232,232,232,0.6);
+      font-weight: 300;
+      line-height: 1.3;
+    }
+    .nav-item.active .ni-title { color: var(--text-primary); }
+    .nav-item.active .ni-num { color: rgba(200,200,200,0.5); }
+
+    .nav-section-gap {
+      height: 1px;
+      background: rgba(255,255,255,0.04);
+      margin: 8px 32px;
+    }
+
+    #nav-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 180;
+      background: transparent;
+      display: none;
+    }
+    #nav-overlay.open { display: block; }
+    #lang-toggle {
+      position: fixed;
+      top: 26px; right: 90px;
+      z-index: 200;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    #lang-toggle:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.15);
+    }
+    .lang-opt {
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 3px 8px;
+      color: rgba(255,255,255,0.3);
+      border-radius: 14px;
+      transition: all 0.3s;
+      user-select: none;
+    }
+    .lang-opt.active {
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.1);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    body.lang-en .ko-only { display: none !important; }
+    body:not(.lang-en) .en-only { display: none !important; }
+  </style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+<div id="progress-bar"></div>
+<div class="key-hint">← → 또는 클릭으로 이동</div>
+
+<!-- Language Toggle -->
+<div id="lang-toggle" onclick="toggleLanguage()">
+  <span class="lang-opt active" id="lang-kr">KR</span>
+  <span class="lang-opt" id="lang-en">EN</span>
+</div>
+
+<!-- Hamburger + Drawer -->
+<button id="hamburger" aria-label="슬라이드 네비게이터" onclick="toggleDrawer()">
+  <span></span><span></span><span></span>
+</button>
+
+<div id="nav-overlay" onclick="closeDrawer()"></div>
+
+<div id="nav-drawer">
+  <p class="drawer-label">Slides</p>
+  <div class="nav-item" data-idx="0" onclick="navTo(0)">
+    <span class="ni-num">01</span>
+    <span class="ni-title">Cover</span>
+  </div>
+  <div class="nav-item" data-idx="1" onclick="navTo(1)">
+    <span class="ni-num">02</span>
+    <span class="ni-title">나의 작업 스타일</span>
+  </div>
+  <div class="nav-section-gap"></div>
+  <div class="nav-item" data-idx="2" onclick="navTo(2)">
+    <span class="ni-num">03</span>
+    <span class="ni-title">Work 01</span>
+  </div>
+  <div class="nav-item" data-idx="3" onclick="navTo(3)">
+    <span class="ni-num">04</span>
+    <span class="ni-title">Work 02</span>
+  </div>
+  <div class="nav-item" data-idx="4" onclick="navTo(4)">
+    <span class="ni-num">05</span>
+    <span class="ni-title">Work 03</span>
+  </div>
+  <div class="nav-item" data-idx="5" onclick="navTo(5)">
+    <span class="ni-num">06</span>
+    <span class="ni-title">Work 04</span>
+  </div>
+  <div class="nav-item" data-idx="6" onclick="navTo(6)">
+    <span class="ni-num">07</span>
+    <span class="ni-title">Work 05</span>
+  </div>
+  <div class="nav-item" data-idx="7" onclick="navTo(7)">
+    <span class="ni-num">08</span>
+    <span class="ni-title">Work 06</span>
+  </div>
+  <div class="nav-item" data-idx="8" onclick="navTo(8)">
+    <span class="ni-num">09</span>
+    <span class="ni-title">Work 07</span>
+  </div>
+  <div class="nav-item" data-idx="9" onclick="navTo(9)">
+    <span class="ni-num">10</span>
+    <span class="ni-title">Work 08</span>
+  </div>
+  <div class="nav-item" data-idx="10" onclick="navTo(10)">
+    <span class="ni-num">11</span>
+    <span class="ni-title">Work 09</span>
+  </div>
+  <div class="nav-item" data-idx="11" onclick="navTo(11)">
+    <span class="ni-num">12</span>
+    <span class="ni-title">Work 10</span>
+  </div>
+  <div class="nav-section-gap"></div>
+  <div class="nav-item" data-idx="12" onclick="navTo(12)">
+    <span class="ni-num">13</span>
+    <span class="ni-title">과학과 예술</span>
+  </div>
+  <div class="nav-item" data-idx="13" onclick="navTo(13)">
+    <span class="ni-num">14</span>
+    <span class="ni-title">Statement</span>
+  </div>
+  <div class="nav-item" data-idx="14" onclick="navTo(14)">
+    <span class="ni-num">15</span>
+    <span class="ni-title">Neon Genesis</span>
+  </div>
+  <div class="nav-section-gap"></div>
+  <div class="nav-item" data-idx="15" onclick="navTo(15)">
+    <span class="ni-num">16</span>
+    <span class="ni-title">문제 제기</span>
+  </div>
+  <div class="nav-item" data-idx="16" onclick="navTo(16)">
+    <span class="ni-num">17</span>
+    <span class="ni-title">핵심 연구 질문</span>
+  </div>
+  <div class="nav-item" data-idx="17" onclick="navTo(17)">
+    <span class="ni-num">18</span>
+    <span class="ni-title">참조 및 모티브</span>
+  </div>
+  <div class="nav-item" data-idx="18" onclick="navTo(18)">
+    <span class="ni-num">19</span>
+    <span class="ni-title">세계관 및 배경</span>
+  </div>
+  <div class="nav-item" data-idx="19" onclick="navTo(19)">
+    <span class="ni-num">20</span>
+    <span class="ni-title">전시 구성</span>
+  </div>
+  <div class="nav-item" data-idx="20" onclick="navTo(20)">
+    <span class="ni-num">21</span>
+    <span class="ni-title">Core Message</span>
+  </div>
+</div>
+
+<div id="nav">
+  <button id="btn-prev">←</button>
+  <span id="slide-counter">01 / 10</span>
+  <button id="btn-next">→</button>
+</div>
+
+<div id="slides-container">
+
+  <!-- ══════════ SLIDE 1: COVER ══════════ -->
+  <section class="slide active" id="slide-1">
+    <div class="orbit-ring" style="width:500px;height:500px;left:50%;top:50%;"></div>
+    <div class="orbit-ring" style="width:720px;height:720px;left:50%;top:50%;animation-duration:55s;animation-direction:reverse;border-color:rgba(255,255,255,0.025);"></div>
+    <div class="orbit-ring" style="width:940px;height:940px;left:50%;top:50%;animation-duration:85s;border-color:rgba(255,255,255,0.015);"></div>
+
+    <div class="chip dot"><span class="ko-only">연구 제안서 · 2026</span><span class="en-only">Research Proposal · 2026</span></div>
+    <h1 class="main-title">
+      <span class="ko-only">무기질의 우주 속에서<br/><span style="color:#FFD600;">유기적 온기</span>를 찾아서</span>
+      <span class="en-only">Finding <span style="color:#FFD600;">Organic Warmth</span><br/>in an Inorganic Universe</span>
+      <span class="subtitle ko-only">예술과 과학의 사이에서 제안하는 따뜻한 공명</span>
+      <span class="subtitle en-only">A Warm Resonance Proposed Between Art and Science</span>
+    </h1>
+    <div class="meta-row">
+      <span class="meta-pill">Interactive Media Art</span>
+      <span class="meta-pill">Particle System</span>
+      <span class="meta-pill">Human–Algorithm Connection</span>
+      <span class="meta-pill">Exhibition Proposal</span>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 2: PREVIOUS WORK STYLE ══════════ -->
+  <section class="slide" id="slide-2">
+    <div style="max-width:680px;width:100%;text-align:left;">
+      <div class="chip dot">01</div>
+      <h2 class="section-title">
+        <span class="en">My Previous Work</span>
+        <span class="ko-only">나의 작업 스타일</span>
+      </h2>
+      <div class="glow-line"></div>
+      <p class="body-text">
+        <span class="ko-only">이해를 돕기위해 저의 전 작업들을 간단하게 소개합니다.<br/><br/>저의 작업 세계는 <strong style="color:var(--accent)">과학적 법칙(Physics)과 인간적 서사</strong>가 교차하며 확장되는 궤적을 기록하는 과정입니다. 우주의 팽창과 입자 역학을 향한 호기심은 </span><span class="en-only">To help you understand, here is a brief introduction to my previous works.<br/><br/>My artistic universe is a process of recording the expanding trajectory where <strong style="color:var(--accent)">scientific laws (Physics) and human narratives</strong> intersect. My curiosity towards cosmic expansion and particle dynamics is organically projected through </span><strong id="particle-trigger" style="color:#FFD600;font-weight:700;cursor:pointer;border-bottom:1px solid rgba(255,214,0,0.5);padding-bottom:1px;"><span class="ko-only">파티클 시스템</span><span class="en-only">particle systems</span></strong><span class="ko-only">과 유기적인 형태로 투영되며, 그 안의 동적인 움직임은 곧 생명력의 발현을 의미합니다.<br/><br/>또, <span style="color:rgba(255,255,255,0.5);font-size:0.9em;">플럭서스(Fluxus)</span> 정신에 기반한 <strong style="color:var(--accent)">'NOTHING FIXED(고정된 것은 없다)'</strong>라는 슬로건 아래 타이포그래피를 실험적으로 해체하며, 디지털의 완벽함보다는 인간적인 불완전함이 지닌 미학에 집중합니다. 엔트로피, 포스트 휴먼, 그리고 초현실적 자연과 현상은 저의 시각 언어의 핵심 키워드입니다.</span><span class="en-only">, and their dynamic movement signifies the manifestation of vitality.<br/><br/>Furthermore, based on the <span style="color:rgba(255,255,255,0.5);font-size:0.9em;">Fluxus</span> spirit and under the slogan <strong style="color:var(--accent)">'NOTHING FIXED'</strong>, I experimentally deconstruct typography, focusing on the aesthetics of human imperfection rather than digital perfection. Entropy, post-humanism, and surreal nature and phenomena are core keywords of my visual language.</span>
+      </p>
+      <!-- Particle canvas hover popup -->
+      <div id="particle-popup" style="display:none;position:fixed;pointer-events:none;z-index:999;border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,0.7);">
+        <canvas id="particle-canvas" width="280" height="170"></canvas>
+      </div>
+      <!-- Fluxus footnote -->
+      <p style="margin-top:20px;font-size:10px;letter-spacing:0.5px;color:rgba(255,255,255,0.6);border-top:1px solid rgba(255,255,255,0.05);padding-top:14px;line-height:1.85;">
+        <span class="ko-only">* <strong style="color:rgba(255,255,255,0.9);">Fluxus(플럭서스)</strong> — 1960년대 조지 마키우나스(George Maciunas)가 주도한 국제 전위예술 운동. "예술은 삶이다(Art is life)"를 모토로, 회화·조각의 경계를 허물고 퍼포먼스·타이포그래피·준비된 오브제 등 다양한 매체를 실험했다. 요셉 보이스(Joseph Beuys), 백남준(Nam June Paik) 등이 대표적 참여자다.</span><span class="en-only">* <strong style="color:rgba(255,255,255,0.9);">Fluxus</strong> — An international avant-garde art movement of the 1960s led by George Maciunas. Under the motto "Art is life", it broke the boundaries of painting and sculpture. Key participants include Joseph Beuys and Nam June Paik.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════ WORK IMAGE SLIDES (2-1 ~ 2-10) ══════════ -->
+  <section class="slide work-img-slide" id="slide-w1"><img src="화면 캡처 2026-04-10 111534.jpg" alt="work1"><span class="img-nav">Work 01 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w2"><img src="화면 캡처 2026-04-10 114712.jpg" alt="work2"><span class="img-nav">Work 02 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w3"><img src="Untitled.png" alt="work3"><span class="img-nav">Work 03 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w4"><img src="화면 캡처 2026-04-10 112042.jpg" alt="work4"><span class="img-nav">Work 04 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w5"><img src="Artboard 1 copy 3.png" alt="work5"><span class="img-nav">Work 05 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w6"><img src="FRONT BC copy3.png" alt="work6"><span class="img-nav">Work 06 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w7"><img src="towel co.png" alt="work7"><span class="img-nav">Work 07 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w8"><img src="image 7 복사.png" alt="work8"><span class="img-nav">Work 08 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w9"><img src="Screenshot 2023-10-11 at 1.42.05 PM.png" alt="work9"><span class="img-nav">Work 09 / 10</span></section>
+  <section class="slide work-img-slide" id="slide-w10"><img src="work10.png" alt="work10"><span class="img-nav">Work 10 / 10</span></section>
+
+  <!-- ══════════ SLIDE 3: SCIENCE & ART ══════════ -->
+  <section class="slide" id="slide-3">
+    <div class="chip dot">02</div>
+    <h2 class="section-title" style="text-align:center;margin-bottom:8px;">
+      <span class="en">Art That Visualized &amp; Accelerated Science</span>
+      <span class="ko-only">과학 기술의 발전을 시각화하고 촉진한 예술</span>
+    </h2>
+    <div class="s3-layout">
+      <!-- Left: Text -->
+      <div class="s3-left">
+        <p style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;"><span class="ko-only">쥘 베른과 우주 탐사</span><span class="en-only">Jules Verne and Space Exploration</span></p>
+        <div class="s3-quote">
+          <p>
+            <span class="ko-only">1865년 쥘 베른의 소설 <strong style="color:var(--accent)">『지구에서 달까지』</strong>에 수반된 에밀 바야르의 삽화는 과학적 근거를 바탕으로 우주 비행을 묘사한 최초의 작품 중 하나입니다. 당시의 천문학적 이론을 대중이 이해할 수 있도록 시각화하여, 이후 실제 우주 탐사에 대한 영감을 제공했습니다.</span><span class="en-only">The illustrations by Émile Bayard accompanying Jules Verne's 1865 novel <strong style="color:var(--accent)">'From the Earth to the Moon'</strong> were among the first to depict space flight based on scientific principles. By visualizing astronomical theories of the time for the public, it provided inspiration for actual space exploration later.</span>
+          </p>
+          <p class="src">Émile-Antoine Bayard, 1865 · Illustration</p>
+        </div>
+        <div class="context-note">
+          <p>
+            <span class="ko-only">과학과 예술은 서로에게 영감을 주고받으며 함께 발전해 왔습니다.</span><span class="en-only">Science and art have evolved together, mutually inspiring each other.</span>
+          </p>
+        </div>
+      </div>
+      <!-- Right: Image -->
+      <div class="s3-right">
+        <div class="s3-img-wrap">
+          <img src="그림4-쥘베른달삽화.png" alt="Jules Verne Illustration"/>
+          <span class="s3-img-label">From the Earth to the Moon · 1865</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 4: STATEMENT (TRANSITION) ══════════ -->
+  <section class="slide" id="slide-4-statement">
+    <div style="max-width:760px;text-align:center;">
+      <p style="font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--text-muted);margin-bottom:36px;">Statement</p>
+      <p style="font-size:clamp(20px,2.8vw,36px);font-weight:300;line-height:1.65;color:var(--text-primary);letter-spacing:-0.3px;word-break:keep-all;">
+        <span class="ko-only">기술의 정교함 너머, 사람의 온기가 흐르는 공간,<br/><br/>
+        광활한 우주 속 작은 우리가 만나 완성되는,<br/>
+        <span style="color:#FFD600;font-weight:400;">따뜻한 공명의 순간</span>을 제안합니다.</span><span class="en-only">Beyond technical precision, a space where human warmth flows,<br/><br/>
+        Where our small beings in the vast universe meet to complete<br/>
+        <span style="color:#FFD600;font-weight:400;">a Moment of Warm Resonance</span>.</span>
+      </p>
+      <div style="width:40px;height:1px;background:rgba(255,255,255,0.15);margin:40px auto 0;"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 4b: EXHIBITION TITLE ══════════ -->
+  <section class="slide" id="slide-4b-title">
+    <div style="text-align:center;">
+      <p style="font-size:10px;letter-spacing:6px;text-transform:uppercase;color:var(--text-muted);margin-bottom:32px;">Exhibition Title</p>
+      <h1 style="font-size:clamp(56px,9vw,130px);font-weight:700;letter-spacing:-4px;color:#FFD600;line-height:0.85;margin-bottom:24px;">Resonance</h1>
+      <div style="width:40px;height:1px;background:rgba(255,255,255,0.12);margin:32px auto;"></div>
+      <p style="font-size:clamp(11px,1.1vw,13px);letter-spacing:3px;color:var(--text-muted);text-transform:uppercase;">Interactive Media Art Exhibition · 2026</p>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 5: PROBLEM STATEMENT ══════════ -->
+  <section class="slide" id="slide-4">
+    <div class="problem-center">
+      <div class="chip dot">03</div>
+      <h2 class="section-title" style="text-align:center;">
+        <span class="en">Problem Statement</span>
+        <span class="ko-only">문제 제기</span>
+      </h2>
+      <p class="body-text" style="font-size:clamp(13px,1.5vw,17px);text-align:center;max-width:680px;margin:0 auto;">
+        <span class="ko-only">정보의 폭발적 증가와 눈부시게 발전하는 AI 기술은 인류에게 편리함을 주었지만, 그 이면에서는 <strong style="color:var(--accent)">인간들 간의 유기적 관계가 붕괴</strong>하고 있습니다. 자발적 고립을 택한 현대인들은 거대한 데이터 우주 속에서 길을 잃고 자아마저 흐릿해지는 위기에 처해 있습니다.</span><span class="en-only">The explosive growth of info and dazzling AI advancements brought convenience to humanity, but beneath it all, <strong style="color:var(--accent)">organic relationships between humans are collapsing</strong>. Modern individuals who choose voluntary isolation are lost in a vast data universe, facing a crisis where even their egos blur.</span>
+      </p>
+      <div class="problem-tags">
+        <div class="problem-tag"><span class="ko-only">관계의 붕괴</span><span class="en-only">Collapse of Relationships</span></div>
+        <div class="problem-tag"><span class="ko-only">자아의 해체</span><span class="en-only">Disintegration of Ego</span></div>
+        <div class="problem-tag"><span class="ko-only">자발적 고립</span><span class="en-only">Voluntary Isolation</span></div>
+        <div class="problem-tag"><span class="ko-only">데이터 우주 속 미아</span><span class="en-only">Lost in Data Universe</span></div>
+        <div class="problem-tag"><span class="ko-only">알고리즘에 의한 통제</span><span class="en-only">Algorithmic Control</span></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ SLIDE 6: RESEARCH QUESTIONS ══════════ -->
+  <section class="slide" id="slide-6">
+    <div style="max-width:900px;width:100%;">
+      <div class="chip dot">05</div>
+      <h2 class="section-title">
+        <span class="en">Core Research Questions</span>
+        <span class="ko-only">핵심 연구 질문</span>
+      </h2>
+      <div class="rq-list">
+        <div class="rq-item">
+          <div class="rq-num">01</div>
+          <div class="rq-text"><span class="ko-only">넘쳐나는 정보와 알고리즘의 통제 속에서 <strong style="color:var(--accent)">무너진 인간관계와 상실된 자아</strong>를 어떻게 회복할 것인가?</span><span class="en-only">How can we recover <strong style="color:var(--accent)">collapsed human relationships and lost selves</strong> amidst overflowing information and algorithmic control?</span></div>
+        </div>
+        <div class="rq-item">
+          <div class="rq-num">02</div>
+          <div class="rq-text"><span class="ko-only">거대한 데이터 우주의 한낱 픽셀에 불과한 <strong style="color:var(--accent)">작은 존재들이 모여</strong> 어떻게 거대한 희망의 형태를 만들어낼 수 있는가?</span><span class="en-only">How can <strong style="color:var(--accent)">small beings, mere pixels</strong> in a vast data universe, gather to create the form of massive hope?</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 7: REFERENCES ══════════ -->
+  <section class="slide" id="slide-7">
+    <div style="max-width:1100px;width:100%;">
+      <div class="chip dot">06</div>
+      <h2 class="section-title" style="text-align:center;">
+        <span class="en">References &amp; Motifs</span>
+        <span class="ko-only">참조 및 모티브</span>
+      </h2>
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-label">Reference 01</div>
+          <h3><span class="ko-only">프로젝트 헤일메리</span><span class="en-only">Project Hail Mary</span></h3>
+          <p><span class="ko-only">종말의 위기 속 서로 다른 존재(그레이스와 로키)가 과학을 매개로 소통하고, 공동의 목표를 향해 협력하는 희생적 우정의 서사.</span><span class="en-only">A sacrificial friendship where different beings communicate through science amidst an apocalypse, collaborating toward a common goal.</span></p>
+          <div class="ref-bg-num">01</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-label">Reference 02</div>
+          <h3><span class="ko-only">NASA의 모토와 비전</span><span class="en-only">NASA's Motto &amp; Vision</span></h3>
+          <p><span class="ko-only">"For the benefit of all" — 우주의 비밀을 탐구하여 인류 전체의 혜택과 연대를 이끌어내는 탐험 정신.</span><span class="en-only">"For the benefit of all" — The spirit of exploration that delves into the secrets of the universe to draw out benefits and solidarity for all humanity.</span></p>
+          <div class="ref-bg-num">02</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-label">Reference 03</div>
+          <h3><span class="ko-only">칼 세이건의 《콘택트》</span><span class="en-only">Carl Sagan's Contact</span></h3>
+          <p><span class="ko-only">미지의 우주와의 접촉이 결국 인간 내면과 사랑에 대한 성찰로 이어짐. 거대한 우주 속 작은 인간들 간의 연결.</span><span class="en-only">Contact with the unknown universe ultimately leads to introspection on human inner self and love. Connections among small humans within a vast universe.</span></p>
+          <div class="ref-bg-num">03</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 8: BACKGROUND NARRATIVE ══════════ -->
+  <section class="slide" id="slide-8">
+    <!-- WIP OVERLAY -->
+    <div style="position:absolute;inset:0;background:rgba(4,4,6,0.92);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="width:760px; height:460px; background:rgba(255,255,255,0.06);backdrop-filter:blur(36px);-webkit-backdrop-filter:blur(36px);border:1px solid rgba(255,255,255,0.15);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;box-shadow:0 12px 64px rgba(0,0,0,0.6);">
+        <p style="font-size:10px;letter-spacing:6px;text-transform:uppercase;color:rgba(255,255,255,0.4);margin:0;">Slide 19</p>
+        <p style="font-size:clamp(40px,6vw,72px);font-weight:700;letter-spacing:14px;color:rgba(255,255,255,0.4);margin:0;">W.I.P</p>
+      </div>
+    </div>
+    <div style="max-width:1000px;width:100%;position:relative;z-index:6;">
+      <div class="chip dot">07</div>
+      <h2 class="section-title">
+        <span class="en">Background Narrative</span>
+        <span class="ko-only">세계관 및 배경</span>
+      </h2>
+      <div class="world-grid">
+        <div class="world-block">
+          <div class="tag"><span class="ko-only">시대 배경</span><span class="en-only">Era Background</span></div>
+          <h3><span class="ko-only">침묵, 2070년대</span><span class="en-only">Silence, 2070s</span></h3>
+          <p><span class="ko-only">인류는 상처받지 않기 위해 타인과의 '감정적 노동'을 거부하고 자발적인 고립을 선택합니다. 뇌 기저부에 AI 인터페이스를 탑재해 고통 없이 최적화된 꿈을 꾸며 정지된 상태로 살아갑니다.</span><span class="en-only">To avoid getting hurt, humanity rejects 'emotional labor' and chooses voluntary isolation. Embedding AI interfaces in their brains, they live in a static state, dreaming pain-free optimized dreams.</span></p>
+        </div>
+        <div class="world-block">
+          <div class="tag"><span class="ko-only">주요 대상</span><span class="en-only">Main Subject</span></div>
+          <h3><span class="ko-only">인스크라이브드</span><span class="en-only">The Inscribed</span><br/><small style="font-weight:300;font-size:14px;color:var(--text-muted);">The Inscribed</small></h3>
+          <p><span class="ko-only">인공지능 모델이 신경망에 이식되어 자아와 알고리즘이 하나의 생태계로 통합된 신인류입니다.</span><span class="en-only">A new breed of humanity where AI models are implanted in neural networks, integrating ego and algorithms into a single ecosystem.</span></p>
+        </div>
+        <div class="world-block" style="grid-column:1/-1;">
+          <div class="tag"><span class="ko-only">핵심 갈등</span><span class="en-only">Core Conflict</span></div>
+          <p style="text-align:center;max-width:700px;margin:0 auto;font-size:14px;line-height:1.85;color:rgba(232,232,232,0.55);">
+            <span class="ko-only">무한한 데이터 최적화 속에 <strong style="color:var(--accent)">박제된 자아</strong>에서 벗어나,<br/>
+            <strong style="color:var(--accent)">진정한 나의 자아를 찾아가는 여정</strong></span>
+            <span class="en-only">A journey to break free from the <strong style="color:var(--accent)">ego stuffed</strong> within infinite data optimization,<br/>
+            and <strong style="color:var(--accent)">find one's true self</strong></span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 9: EXHIBITION OUTCOMES ══════════ -->
+  <section class="slide" id="slide-9">
+    <!-- WIP OVERLAY -->
+    <div style="position:absolute;inset:0;background:rgba(4,4,6,0.92);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="width:760px; height:460px; background:rgba(255,255,255,0.06);backdrop-filter:blur(36px);-webkit-backdrop-filter:blur(36px);border:1px solid rgba(255,255,255,0.15);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;box-shadow:0 12px 64px rgba(0,0,0,0.6);">
+        <p style="font-size:10px;letter-spacing:6px;text-transform:uppercase;color:rgba(255,255,255,0.4);margin:0;">Slide 20</p>
+        <p style="font-size:clamp(40px,6vw,72px);font-weight:700;letter-spacing:14px;color:rgba(255,255,255,0.4);margin:0;">W.I.P</p>
+      </div>
+    </div>
+    <div style="max-width:1100px;width:100%;position:relative;z-index:6;">
+      <div class="chip dot">08</div>
+      <h2 class="section-title" style="text-align:center;">
+        <span class="en">Exhibition Outcomes</span>
+        <span class="ko-only">전시 구성</span>
+      </h2>
+      <div class="parts-layout">
+        <div class="part-card">
+          <div class="part-label">Part 1 · Apocalyptic Zone</div>
+          <h3><span class="ko-only">고독</span><span class="en-only">Isolation</span></h3>
+          <p><span class="ko-only">쏟아지는 정보와 AI의 발전으로 인해 인간관계가 무너지고 파편화되어, 각자의 궤도를 표류하는 현대인의 자아 상실을 표현합니다.</span><span class="en-only">Expresses the loss of ego in modern people drifting in their own orbits as human relationships collapse and fragment due to overwhelming information and AI advancements.</span></p>
+        </div>
+        <div class="part-card">
+          <div class="part-label">Part 2 · Hopeful Zone</div>
+          <h3><span class="ko-only">유기적 온기와 거대한 흐름</span><span class="en-only">Organic Warmth &amp; Massive Tide</span></h3>
+          <p><span class="ko-only">관객이 공간 중앙으로 모이거나 공동 상호작용을 할 때, 부유하던 픽셀들이 뭉쳐 거대한 생명체의 형태를 이루며 '자아'를 되찾는 과정입니다.</span><span class="en-only">The process of regaining "ego" as drifting pixels gather to form a massive living entity when audiences come to the center or interact collectively.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SLIDE 10: CORE MESSAGE ══════════ -->
+  <section class="slide" id="slide-10">
+    <div class="chip dot" style="justify-content:center;">Core Message</div>
+    <div class="final-quote">
+      <span class="quote-mark">"</span>
+      <p class="quote-text ko-only">
+        우리처럼 작은 존재가<br/>우주의 광대함을 견디는 방법은<br/><strong style="color:var(--accent)">오직 사랑뿐이다.</strong>
+      </p>
+      <p class="quote-text en-only">
+        For small creatures such as we<br/>the vastness is bearable only through<br/><strong style="color:var(--accent)">love.</strong>
+      </p>
+      <p class="quote-author ko-only">— 칼 세이건</p>
+      <p class="quote-author en-only">— Carl Sagan</p>
+    </div>
+    <div class="glow-line" style="margin:34px auto;"></div>
+    <p class="body-text" style="text-align:center;max-width:600px;font-size:clamp(13px,1.2vw,15px);">
+      <span class="ko-only">수많은 작은 존재들이 모여, 비로소 거대한 희망의 흐름을 만들어낼 수 있음을 —<br/>이 전시를 통해 전합니다.</span>
+      <span class="en-only">We convey through this exhibition that —<br/>countless small beings can finally gather to create a massive tide of hope.</span>
+    </p>
+    <div class="final-tag">
+      <div class="f-tag"><div class="dot"></div><span class="ko-only">연대</span><span class="en-only">Unity</span></div>
+      <div class="f-tag"><div class="dot"></div><span class="ko-only">온기</span><span class="en-only">Warmth</span></div>
+      <div class="f-tag"><div class="dot"></div><span class="ko-only">회복</span><span class="en-only">Recovery</span></div>
+    </div>
+  </section>
+
+</div><!-- /slides-container -->
+
+<script>
+// ──────────────────────────────────────────
+// SLIDE NAVIGATION
+// ──────────────────────────────────────────
+const slides      = Array.from(document.querySelectorAll('.slide'));
+const totalSlides = slides.length;
+let current = 0;
+let isAnimating = false;
+
+// ──────────────────────────────────────────
+// SPACE PARTICLE BACKGROUND
+// ──────────────────────────────────────────
+(function(){
+  const canvas = document.getElementById('starCanvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, stars = [], drifters = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    initParticles();
+  }
+
+  function initParticles() {
+    stars = [];
+    const sc = Math.floor(W * H / 2800);
+    for(let i = 0; i < sc; i++){
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: 0,
+        vy: 0,
+        r: Math.random() * 1.0,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.003 + Math.random() * 0.008
+      });
+    }
+
+    drifters = [];
+    const dc = Math.floor(W * H / 7500);
+    for(let i = 0; i < dc; i++){
+      drifters.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.5 + Math.random() * 1.6,
+        vx: (Math.random() - 0.5) * 0.11,
+        vy: (Math.random() - 0.5) * 0.055,
+        alpha: 0.08 + Math.random() * 0.28,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.002 + Math.random() * 0.005
+      });
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+
+    stars.forEach(s => {
+      // Pull static stars to center in last slide
+      if (current === totalSlides - 1) {
+        const dx = (W / 2) - s.x;
+        const dy = (H / 2) - s.y;
+        s.vx += dx * 0.00015;
+        s.vy += dy * 0.00015;
+        s.vx *= 0.96;
+        s.vy *= 0.96;
+      } else {
+        if (Math.abs(s.vx) > 0.02 || Math.abs(s.vy) > 0.02) {
+          s.vx += (Math.random() - 0.5) * 0.02;
+          s.vy += (Math.random() - 0.5) * 0.02;
+          s.vx *= 0.985;
+          s.vy *= 0.985;
+        }
+      }
+      s.x += s.vx;
+      s.y += s.vy;
+      s.phase += s.speed;
+      const a = 0.12 + 0.55 * Math.abs(Math.sin(s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220,225,240,${a})`;
+      ctx.fill();
+    });
+
+    drifters.forEach(d => {
+      // Last slide: converge to center
+      if (current === totalSlides - 1) {
+        const dx = (W / 2) - d.x;
+        const dy = (H / 2) - d.y;
+        d.vx += dx * 0.00015;
+        d.vy += dy * 0.00015;
+        d.vx *= 0.96;
+        d.vy *= 0.96;
+      } 
+      // Slide 15 Resonance: circle orbiting incoming
+      else if (current === 14) {
+        const dx = (W / 2) - d.x;
+        const dy = (H / 2) - d.y;
+        const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+        const targetDist = 280 + Math.sin(Date.now() * 0.0015 + d.phase) * 80;
+        const pull = (dist - targetDist) * 0.0004;
+        d.vx += (dx / dist) * pull;
+        d.vy += (dy / dist) * pull;
+        // tangential force for resonance orbit
+        d.vx += (-dy / dist) * 0.0005 * (d.phase % 2 === 0 ? 1 : -1);
+        d.vy += (dx / dist) * 0.0005 * (d.phase % 2 === 0 ? 1 : -1);
+        d.vx *= 0.975;
+        d.vy *= 0.975;
+      } 
+      else {
+        // disperse again if they were grouped
+        if (Math.abs(d.vx) < 0.05 && Math.abs(d.vy) < 0.05) {
+          d.vx += (Math.random() - 0.5) * 0.02;
+          d.vy += (Math.random() - 0.5) * 0.01;
+        }
+      }
+      d.x += d.vx; d.y += d.vy;
+      d.phase += d.speed;
+      const a = d.alpha * (0.5 + 0.5 * Math.abs(Math.sin(d.phase)));
+      if(d.x < -5) d.x = W + 5;
+      if(d.x > W + 5) d.x = -5;
+      if(d.y < -5) d.y = H + 5;
+      if(d.y > H + 5) d.y = -5;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(210,215,230,${a})`;
+      ctx.fill();
+    });
+
+    for(let i = 0; i < drifters.length; i++){
+      for(let j = i+1; j < drifters.length; j++){
+        const dx = drifters[i].x - drifters[j].x;
+        const dy = drifters[i].y - drifters[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < 85){
+          ctx.beginPath();
+          ctx.moveTo(drifters[i].x, drifters[i].y);
+          ctx.lineTo(drifters[j].x, drifters[j].y);
+          ctx.strokeStyle = `rgba(200,210,230,${(1-dist/85)*0.045})`;
+          ctx.lineWidth = 0.4;
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  draw();
+  window.addEventListener('resize', resize);
+})();
+
+// ──────────────────────────────────────────
+// SLIDE NAVIGATION LOGIC
+// ──────────────────────────────────────────
+
+function goTo(index) {
+  if(isAnimating) return;
+  if(index < 0 || index >= totalSlides) return;
+  if(index === current) return;
+  isAnimating = true;
+
+  const prevSlide = slides[current]; // capture BEFORE updating current
+  const nextSlide = slides[index];
+
+  prevSlide.classList.add('exit');
+  setTimeout(()=>{ prevSlide.classList.remove('active', 'exit'); }, 700);
+  nextSlide.classList.add('active');
+
+  current = index;
+  updateUI();
+  setTimeout(()=>{ isAnimating = false; }, 750);
+}
+
+function updateUI(){
+  const label = String(current+1).padStart(2,'0') + ' / ' + String(totalSlides).padStart(2,'0');
+  document.getElementById('slide-counter').textContent = label;
+  document.getElementById('progress-bar').style.width  = ((current+1)/totalSlides*100) + '%';
+}
+
+document.getElementById('btn-prev').addEventListener('click', ()=> goTo(current-1));
+document.getElementById('btn-next').addEventListener('click', ()=> goTo(current+1));
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current+1);
+  if(e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current-1);
+});
+document.getElementById('slides-container').addEventListener('click', e => {
+  if(!e.target.closest('#nav')) goTo(current+1);
+});
+
+updateUI();
+
+// ──────────────────────────────────────────
+// HAMBURGER NAVIGATOR
+// ──────────────────────────────────────────
+const drawer    = document.getElementById('nav-drawer');
+const overlay   = document.getElementById('nav-overlay');
+const hamburger = document.getElementById('hamburger');
+const navItems  = Array.from(document.querySelectorAll('.nav-item'));
+
+function toggleDrawer() {
+  const isOpen = drawer.classList.toggle('open');
+  overlay.classList.toggle('open', isOpen);
+  hamburger.classList.toggle('open', isOpen);
+}
+function closeDrawer() {
+  drawer.classList.remove('open');
+  overlay.classList.remove('open');
+  hamburger.classList.remove('open');
+}
+function navTo(idx) {
+  goTo(idx);
+  setTimeout(closeDrawer, 300);
+}
+
+function syncNavItems() {
+  navItems.forEach(item => {
+    item.classList.toggle('active', parseInt(item.dataset.idx) === current);
+  });
+}
+
+// patch updateUI to sync nav highlight
+const _origUI = updateUI;
+updateUI = function() { _origUI(); syncNavItems(); };
+
+// slides-container click should not fire when drawer is open
+document.getElementById('slides-container').addEventListener('click', e => {
+  if(drawer.classList.contains('open')) { closeDrawer(); return; }
+});
+
+syncNavItems();
+
+// ──────────────────────────────────────────
+// PARTICLE SYSTEM HOVER ANIMATION
+// ──────────────────────────────────────────
+(function() {
+  const trigger = document.getElementById('particle-trigger');
+  const popup   = document.getElementById('particle-popup');
+  const pc      = document.getElementById('particle-canvas');
+  if (!trigger || !pc) return;
+
+  const ctx = pc.getContext('2d');
+  const W = pc.width, H = pc.height;
+  let rafId = null;
+  let pts = [];
+
+  function spawnParticles() {
+    pts = [];
+    const count = 80;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.3 + Math.random() * 2.2;
+      pts.push({
+        x: W / 2, y: H / 2,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 0.8 + Math.random() * 1.8,
+        alpha: 0.7 + Math.random() * 0.3,
+        life: 1.0,
+        decay: 0.004 + Math.random() * 0.006
+      });
+    }
+  }
+
+  function drawFrame() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(4,4,6,0.18)';
+    ctx.fillRect(0, 0, W, H);
+
+    // connection lines
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[i].x - pts[j].x;
+        const dy = pts[i].y - pts[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 55) {
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.strokeStyle = `rgba(200,210,230,${(1 - d/55) * 0.12 * pts[i].life})`;
+          ctx.lineWidth = 0.4;
+          ctx.stroke();
+        }
+      }
+    }
+
+    pts.forEach(p => {
+      p.x  += p.vx;
+      p.y  += p.vy;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      p.life -= p.decay;
+      if (p.life < 0) p.life = 0;
+
+      // wrap
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220,225,240,${p.alpha * p.life})`;
+      ctx.fill();
+    });
+
+    // respawn dead particles from center
+    pts.forEach(p => {
+      if (p.life <= 0.05) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.4 + Math.random() * 2.0;
+        p.x = W/2 + (Math.random()-0.5)*8;
+        p.y = H/2 + (Math.random()-0.5)*8;
+        p.vx = Math.cos(angle) * speed;
+        p.vy = Math.sin(angle) * speed;
+        p.life = 1.0;
+        p.decay = 0.004 + Math.random() * 0.006;
+      }
+    });
+
+    rafId = requestAnimationFrame(drawFrame);
+  }
+
+  trigger.addEventListener('mouseenter', e => {
+    const rect = trigger.getBoundingClientRect();
+    popup.style.display = 'block';
+    popup.style.left = (rect.left - 20) + 'px';
+    popup.style.top  = (rect.bottom + 12) + 'px';
+    spawnParticles();
+    if (rafId) cancelAnimationFrame(rafId);
+    drawFrame();
+  });
+
+  trigger.addEventListener('mouseleave', () => {
+    popup.style.display = 'none';
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  });
+})();
+
+// ──────────────────────────────────────────
+// LANGUAGE TOGGLE
+// ──────────────────────────────────────────
+function toggleLanguage() {
+  const kr = document.getElementById('lang-kr');
+  const en = document.getElementById('lang-en');
+  if (kr.classList.contains('active')) {
+    kr.classList.remove('active');
+    en.classList.add('active');
+    document.body.classList.add('lang-en');
+  } else {
+    en.classList.remove('active');
+    kr.classList.add('active');
+    document.body.classList.remove('lang-en');
+  }
+}
+</script>
+</body>
+</html>
